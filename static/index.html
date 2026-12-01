@@ -120,21 +120,29 @@
           delBtn.onclick = () => deleteTask(task.id);
           buttons.appendChild(delBtn);
 
-          // Compose item HTML
-          item.innerHTML = `
-          <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="chk-${task.id}"
-                   ${task.completed ? "checked" : ""}
-                   onchange="toggleComplete(${task.id}, this.checked)">
-            <label class="form-check-label task-title" for="chk-${task.id}">
-              ${task.title}
-            </label>
-          </div>
-        `;
-          item.appendChild(buttons);
-          list.appendChild(item);
-        });
-      }
+                // Safely render task content
+      const formCheck = document.createElement("div");
+      formCheck.className = "form-check";
+
+      const checkbox = document.createElement("input");
+      checkbox.className = "form-check-input";
+      checkbox.type = "checkbox";
+      checkbox.id = `chk-${task.id}`;
+      checkbox.checked = task.completed;
+      checkbox.onchange = () => toggleComplete(task.id, checkbox.checked);
+
+      const label = document.createElement("label");
+      label.className = "form-check-label task-title";
+      label.htmlFor = checkbox.id;
+      label.textContent = task.title;
+
+      formCheck.appendChild(checkbox);
+      formCheck.appendChild(label);
+      item.appendChild(formCheck);
+                item.appendChild(buttons);
+                list.appendChild(item);
+              });
+            }
 
       // Create a new task
       document
