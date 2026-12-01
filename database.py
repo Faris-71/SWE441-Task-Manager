@@ -1,15 +1,22 @@
+import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from models import Base
 
-# 1. Create an Engine; pointing at a local SQLite file
-engine = create_engine(
-    "sqlite:///tasks.db",
-    echo=False,
-    future=True,          # opt-in to SQLAlchemy 2.0 style
+#Database configuration
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    "sqlite:///tasks.db"
 )
 
-# 2. Configure a session factory
+# Create database engine
+engine = create_engine(
+    DATABASE_URL,
+    echo=False,
+    future=True,
+)
+
+# Configure session factory
 SessionLocal = sessionmaker(
     bind=engine,
     autoflush=False,
@@ -18,8 +25,7 @@ SessionLocal = sessionmaker(
     future=True,
 )
 
+
 def init_db() -> None:
-    """
-    Create all tables (if they don't exist yet) based on models' metadata.
-    """
+    """Create database tables if they do not exist."""
     Base.metadata.create_all(bind=engine)
