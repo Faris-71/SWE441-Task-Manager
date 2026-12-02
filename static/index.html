@@ -494,14 +494,25 @@
         loadTasks();
       }
 
-      // Delete a task
-      async function deleteTask(id) {
-        await fetch(`${apiUrl}/${id}`, {
-          method: "DELETE"
-        });
+    // Delete a task with confirmation
+async function deleteTask(id) {
+  const confirmed = confirm(
+    "Are you sure you want to delete this task?"
+  );
 
-        loadTasks();
-      }
+  if (!confirmed) return;
+
+  const res = await fetch(`${apiUrl}/${id}`, {
+    method: "DELETE"
+  });
+
+  if (!res.ok) {
+    alert("Failed to delete task.");
+    return;
+  }
+
+  loadTasks();
+}
 
       // Open edit modal
       function editTask(task) {
