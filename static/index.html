@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -69,6 +70,18 @@
         flex-shrink: 0;
       }
 
+      .search-filter-section {
+        border-top: 1px solid #e9ecef;
+        padding-top: 1rem;
+        margin-bottom: 1rem;
+      }
+
+      .empty-state {
+        text-align: center;
+        color: #6c757d;
+        padding: 2rem 1rem;
+      }
+
       @media (max-width: 576px) {
         .task-item {
           flex-wrap: wrap;
@@ -112,7 +125,6 @@
                   </button>
                 </div>
 
-                <!-- Optional Deadline -->
                 <label
                   for="task-deadline"
                   class="form-label text-muted small"
@@ -126,6 +138,64 @@
                   class="form-control"
                 />
               </form>
+
+              <!-- Search and Filtering -->
+              <div class="search-filter-section">
+
+                <div class="input-group mb-3">
+                  <span class="input-group-text">
+                    <i class="bi bi-search"></i>
+                  </span>
+
+                  <input
+                    type="search"
+                    id="task-search"
+                    class="form-control"
+                    placeholder="Search tasks..."
+                    aria-label="Search tasks"
+                  />
+                </div>
+
+                <div
+                  class="btn-group w-100 mb-2"
+                  role="group"
+                  aria-label="Filter tasks by status"
+                >
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary active"
+                    data-filter="all"
+                    aria-pressed="true"
+                  >
+                    All
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary"
+                    data-filter="pending"
+                    aria-pressed="false"
+                  >
+                    Pending
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary"
+                    data-filter="completed"
+                    aria-pressed="false"
+                  >
+                    Completed
+                  </button>
+                </div>
+
+                <div
+                  id="task-count"
+                  class="text-muted small mt-2"
+                  aria-live="polite"
+                ></div>
+
+              </div>
 
               <!-- Tasks List -->
               <div id="tasks-list"></div>
@@ -222,17 +292,69 @@
     <script>
       const apiUrl = "/tasks";
 
+      let allTasks = [];
+      let currentFilter = "all";
+
+      const searchInput = document.getElementById("task-search");
+      const filterButtons = document.querySelectorAll("[data-filter]");
+
       const editModal = new bootstrap.Modal(
         document.getElementById("editTaskModal")
       );
 
-      // Load and render tasks
+      // Load all tasks
       async function loadTasks() {
         const res = await fetch(apiUrl);
-        const tasks = await res.json();
+
+        if (!res.ok) {
+          alert("Failed to load tasks.");
+          return;
+        }
+
+        allTasks = await res.json();
+        renderTasks();
+      }
+
+      // Search tasks and filter by status
+      function getFilteredTasks() {
+        const searchTerm = searchInput.value.trim().toLowerCase();
+
+        return allTasks.filter((task) => {
+          const matchesSearch = task.title
+            .toLowerCase()
+            .includes(searchTerm);
+
+          const matchesStatus =
+            currentFilter === "all" ||
+            (currentFilter === "pending" && !task.completed) ||
+            (currentFilter === "completed" && task.completed);
+
+          return matchesSearch && matchesStatus;
+        });
+      }
+
+      // Render matching tasks
+      function renderTasks() {
+        const tasks = getFilteredTasks();
 
         const list = document.getElementById("tasks-list");
-        list.innerHTML = "";
+        list.replaceChildren();
+
+        document.getElementById("task-count").textContent =
+          `Showing ${tasks.length} of ${allTasks.length} tasks`;
+
+        if (tasks.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+
+          empty.textContent =
+            allTasks.length === 0
+              ? "No tasks yet. Add a new task!"
+              : "No matching tasks found.";
+
+          list.appendChild(empty);
+          return;
+        }
 
         tasks.forEach((task) => {
           const item = document.createElement("div");
@@ -265,9 +387,7 @@
           if (task.deadline) {
             const deadline = document.createElement("div");
             deadline.className = "task-deadline";
-
             deadline.textContent = `Deadline: ${task.deadline}`;
-
             formCheck.appendChild(deadline);
           }
 
@@ -284,7 +404,6 @@
             `<i class='bi bi-pencil'></i> Edit`;
 
           editBtn.onclick = () => editTask(task);
-
           buttons.appendChild(editBtn);
 
           // Delete button
@@ -295,7 +414,6 @@
             `<i class='bi bi-trash'></i> Delete`;
 
           delBtn.onclick = () => deleteTask(task.id);
-
           buttons.appendChild(delBtn);
 
           item.appendChild(formCheck);
@@ -303,6 +421,26 @@
           list.appendChild(item);
         });
       }
+
+      // Search while typing
+      searchInput.addEventListener("input", renderTasks);
+
+      // Change status filter
+      filterButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          currentFilter = button.dataset.filter;
+
+          filterButtons.forEach((btn) => {
+            btn.classList.remove("active");
+            btn.setAttribute("aria-pressed", "false");
+          });
+
+          button.classList.add("active");
+          button.setAttribute("aria-pressed", "true");
+
+          renderTasks();
+        });
+      });
 
       // Create a new task
       document
@@ -379,7 +517,7 @@
         editModal.show();
       }
 
-      // Remove deadline from edit form
+      // Remove deadline
       document
         .getElementById("clear-deadline")
         .addEventListener("click", () => {
